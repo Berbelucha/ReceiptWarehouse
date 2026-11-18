@@ -85,7 +85,9 @@ async def fix_ocr(request: OcrFixRequest):
     try:
         logger.info(f"Fixing OCR for directory: {request.directory}")
         results = await document_service.fix_ocr_directory(
-            directory=request.directory
+            directory=request.directory,
+            force=request.force,
+            limit=request.limit
         )
 
         return DocumentProcessingResponse(

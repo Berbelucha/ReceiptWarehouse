@@ -140,7 +140,7 @@ class DocumentScanService:
         self, file_path: Path, force: bool = False
     ) -> DocumentProcessingResult:
         try:
-            parsed_path = Path(settings.documents_dir.get("parsed"))
+            parsed_path = Path(settings.documents_dir.parsed)
             if not parsed_path.exists():
                 parsed_path.mkdir(parents=True, exist_ok=True)
 

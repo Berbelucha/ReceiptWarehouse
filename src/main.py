@@ -1,6 +1,7 @@
 """
 Main application entry point for ReceiptWarehouse.
 """
+import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -16,6 +17,9 @@ from src.mcp.router import router as mcp_router
 from src.receipts.router import router as receipts_router
 from src.settings import settings
 
+# logging.basicConfig(
+#     level=logging.DEBUG
+# )
 
 @asynccontextmanager
 async def lifespan(api: FastAPI):
@@ -55,7 +59,7 @@ async def upload(receipt_files: list[UploadFile]):
     results = []
     for file in receipt_files:
         content = await file.read()
-        path = Path(settings.documents_dir.get('scan'), file.filename)
+        path = Path(settings.documents_dir.scan, file.filename)
         async with await open_file(path, "wb") as f:
             await f.write(content)
         results.append({"filename": file.filename, "size": len(content)})

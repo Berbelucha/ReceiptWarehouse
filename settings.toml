@@ -1,0 +1,32 @@
+[model]
+name = "unsloth/gemma-4-26B-A4B-it-GGUF"
+quant = "Q4_K_M"
+
+[alt_model]
+name = "unsloth/gemma-4-12b-it-GGUF"
+quant = "UD-Q4_K_XL"
+
+[engine]
+type = "llama.cpp"
+host = "127.0.0.1"
+port = "8080"
+
+[engine.params]
+device = "CUDA0"
+gpu_layers = 999
+temperature = 1.0
+top_p = 0.95
+top_k = 64
+np = 1
+reasoning_budget = 4096
+jinja = true
+split_mode = 1
+tensor_split = [2,1]
+flash_attn = "off"
+context = 16384
+
+[documents_dir]
+scan = "documents/scans"
+parsed = "documents/parsed"
+fixed = "documents/fixed"
+metadata = "documents/metadata"

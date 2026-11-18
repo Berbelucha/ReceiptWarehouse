@@ -27,6 +27,7 @@ dependencies = [
     "requests>=2.34.2",
     "starlette==1.10.0",
     "anyio==4.16.0",
+    "llama-cpp-python>=0.3.38",
 ]
 
 [dependency-groups]
@@ -50,6 +51,13 @@ pythonpath = ["."]
 #[tool.uv.sources]
 #torch = [{ index = "pytorch-cpu" }]
 
+[tool.uv]
+config-settings-package = { "llama-cpp-python" = { "cmake.args" = [
+    "-DGGML_CUDA=on",
+    "-DCMAKE_CUDA_COMPILER=/usr/local/cuda-13.4/bin/nvcc",
+    "-DCUDAToolkit_ROOT=/usr/local/cuda-13.4"
+] } }
+
 [[tool.uv.index]]
 name = "pytorch-cu134"
 url = "https://download.pytorch.org/whl/cu134"
@@ -61,3 +69,8 @@ torchvision = { index = "pytorch-cu134" }
 
 [tool.ruff.flake8-bugbear]
 extend-immutable-calls = ["fastapi.Depends", "fastapi.params.Depends", "fastapi.Query", "fastapi.params.Query"]
+
+[tool.rumdl]
+line-length = 120
+extend-enable = ["MD060", "MD082"]
+disable = ["MD041"]

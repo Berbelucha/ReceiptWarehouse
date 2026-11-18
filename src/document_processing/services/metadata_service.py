@@ -50,7 +50,7 @@ class DocumentMetadataService:
     async def _generate_metadata_file(self, file_path: Path) -> DocumentProcessingResult:
         try:
             metadata = generate_metadata_json(file_path)
-            metadata_path = Path(settings.documents_dir.get('metadata'))
+            metadata_path = Path(settings.documents_dir.metadata)
             if not metadata_path.exists():
                 metadata_path.mkdir(parents=True, exist_ok=True)
             new_file_path = metadata_path / f"{file_path.name}".replace(".md", ".json")

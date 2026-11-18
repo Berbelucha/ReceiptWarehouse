@@ -28,8 +28,8 @@ class DocumentProcessingService:
     async def scan_file(self, filename: str, directory: str, force = False) -> list[DocumentProcessingResult]:
         return await self.scan_service.scan_file(filename, directory, force)
 
-    async def fix_ocr_directory(self, directory: str) -> list[DocumentProcessingResult]:
-        return await self.ocr_fix_service.fix_ocr_directory(directory)
+    async def fix_ocr_directory(self, directory: str, force = False, limit = 0) -> list[DocumentProcessingResult]:
+        return await self.ocr_fix_service.fix_ocr_directory(directory, force, limit)
 
     async def generate_metadata_directory(self, directory: str) -> list[DocumentProcessingResult]:
         return await self.metadata_service.generate_metadata_directory(directory)

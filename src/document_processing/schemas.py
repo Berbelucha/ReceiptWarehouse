@@ -11,16 +11,16 @@ class Status(Enum):
     ERROR = 'error'
 
 class DocumentProcessingRequest(BaseModel):
-    directory: str = settings.documents_dir.get('scan')
+    directory: str = settings.documents_dir.scan
     extensions: list[str] | None = None
     force: bool | None = False
     limit: int | None = 0
 
 class OcrFixRequest(DocumentProcessingRequest):
-    directory: str = settings.documents_dir.get('parsed')
+    directory: str = settings.documents_dir.parsed
 
 class MetadataRequest(DocumentProcessingRequest):
-    directory: str = settings.documents_dir.get('fixed')
+    directory: str = settings.documents_dir.fixed
 
 class DocumentProcessingResult(BaseModel):
     file_path: str
