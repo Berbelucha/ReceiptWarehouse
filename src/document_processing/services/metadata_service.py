@@ -8,6 +8,7 @@ from anyio import open_file
 from src.document_processing.schemas import DocumentProcessingResult, Status
 from src.document_processing.services.receipt import generate_metadata_json
 from src.helpers import print_percent_done
+from src.receipt_service import ReceiptService
 from src.settings import settings
 
 logger = logging.getLogger(__name__)
@@ -20,6 +21,7 @@ class DocumentMetadataService:
     async def generate_metadata_directory(
         self,
         directory: str,
+        receipt_service: ReceiptService,
         force: bool = False,
         limit: int = 0,
     ) -> list[DocumentProcessingResult]:
@@ -36,7 +38,7 @@ class DocumentMetadataService:
 
         for i, file_path in enumerate(sorted(file_paths)):
             try:
-                result = await self._generate_metadata_file(file_path, force)
+                result = await self._generate_metadata_file(file_path, receipt_service, force)
                 results.append(result)
                 print_percent_done(i, limit if limit > 0 else len(file_paths))
                 if limit > 0 and i >= limit - 1:
@@ -58,6 +60,7 @@ class DocumentMetadataService:
     async def _generate_metadata_file(
         self,
         file_path: Path,
+        receipt_service: ReceiptService,
         force: bool = False,
     ) -> DocumentProcessingResult:
         try:
@@ -78,6 +81,8 @@ class DocumentMetadataService:
 
             async with await open_file(new_file_path, "w") as f:
                 await f.write(metadata.model_dump_json(indent=2))
+
+            await receipt_service.create_receipt(metadata)
 
             return DocumentProcessingResult(
                 file_path=str(file_path),

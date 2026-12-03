@@ -8,7 +8,10 @@ from sqlalchemy.pool import NullPool
 from sqlmodel import SQLModel
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+import src.models
+
 logger = logging.getLogger(__name__)
+
 
 class DatabaseService:
     def __init__(self, database_url: str = "sqlite+aiosqlite:///receipt_warehouse.db"):
@@ -19,10 +22,7 @@ class DatabaseService:
     async def init_db(self):
         try:
             self.engine = create_async_engine(
-                self.database_url,
-                echo=True,
-                pool_pre_ping=True,
-                poolclass=NullPool
+                self.database_url, echo=True, pool_pre_ping=True, poolclass=NullPool
             )
 
             def create_tables(connection: Connection) -> None:
@@ -32,9 +32,7 @@ class DatabaseService:
                 await conn.run_sync(create_tables)
 
             self.async_sessionmaker = async_sessionmaker(
-                bind=self.engine,
-                expire_on_commit=False,
-                class_=AsyncSession
+                bind=self.engine, expire_on_commit=False, class_=AsyncSession
             )
 
             logger.debug("Database initialized successfully")

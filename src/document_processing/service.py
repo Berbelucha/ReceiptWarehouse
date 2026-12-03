@@ -4,6 +4,7 @@ from src.document_processing.schemas import DocumentProcessingResult
 from src.document_processing.services.metadata_service import DocumentMetadataService
 from src.document_processing.services.ocr_fix_service import DocumentOcrFixService
 from src.document_processing.services.scan_service import DocumentScanService
+from src.receipt_service import ReceiptService
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +38,8 @@ class DocumentProcessingService:
         return await self.ocr_fix_service.fix_ocr_directory(directory, force, limit)
 
     async def generate_metadata_directory(
-        self, directory: str, force=False, limit=0
+        self, directory: str, receipt_service: ReceiptService, force=False, limit=0
     ) -> list[DocumentProcessingResult]:
-        return await self.metadata_service.generate_metadata_directory(directory, force, limit)
+        return await self.metadata_service.generate_metadata_directory(
+            directory, receipt_service, force, limit
+        )

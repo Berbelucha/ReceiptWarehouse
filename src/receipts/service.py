@@ -1,3 +1,4 @@
+# TODO: Verify if this file is required, looks like outdated duplicate of src/receipt_service.py
 from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
