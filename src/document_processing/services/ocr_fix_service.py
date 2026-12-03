@@ -1,12 +1,10 @@
 import logging
 import os
 import re
-import time
 import traceback
 from datetime import datetime
 from pathlib import Path
 
-import requests
 from anyio import open_file
 from llama_cpp import Llama, llama_cpp
 
@@ -15,11 +13,6 @@ from src.helpers import print_percent_done
 from src.settings import settings
 
 logger = logging.getLogger(__name__)
-
-LLAMA_API_URL = "http://localhost:8080"
-LLAMA_API_URL_CHAT = f"{LLAMA_API_URL}/chat/completions"
-LLAMA_API_URL_MODELS = f"{LLAMA_API_URL}/models"
-LLAMA_MODEL = "unsloth/gemma-4-26B-A4B-it-GGUF:UD-Q2_K_XL"
 
 
 class DocumentOcrFixService:
@@ -119,29 +112,6 @@ class DocumentOcrFixService:
                 processed_at=datetime.now(),
             )
 
-    def _wait_for_model(self, model_name: str, timeout: int = 60) -> None:
-        url = f"{LLAMA_API_URL_MODELS}"
-        deadline = time.monotonic() + timeout
-
-        while time.monotonic() < deadline:
-            response = requests.get(url, timeout=5)
-            response.raise_for_status()
-
-            models = response.json().get("data", [])
-            model = next(
-                (m for m in models if m.get("id") == model_name),
-                None,
-            )
-
-            if model and model.get("status").get("value") == "loaded":
-                return
-
-            time.sleep(2)
-
-        raise TimeoutError(
-            f"Model {model_name} nie załadował się w ciągu {timeout} sekund."
-        )
-
     def _process_ocr_text(self, ocr_text: str) -> str:
         prompt = Path("src/document_processing/GEMMA_PROMPT_EN.md").read_text()
         template = Path("src/document_processing/OutputTemplate.md").read_text()
@@ -160,7 +130,7 @@ class DocumentOcrFixService:
                     "content": f"Parse this OCR output according to system rules:\n\n{ocr_text}",
                 },
             ],
-            max_tokens=4096,
+            # max_tokens=4096,
             stream=True,
             # temperature=0.7,
         )
@@ -214,7 +184,7 @@ class DocumentOcrFixService:
         self.llm = Llama.from_pretrained(
             repo_id=model.name,
             filename=f"*{model.quant}.gguf",
-            chat_format="gemma",
+            # cerrorshat_format="gemma",
             n_gpu_layers=settings.engine.params.gpu_layers,
             n_ctx=settings.engine.params.context,
             split_mode=llama_cpp.LLAMA_SPLIT_MODE_LAYER,
@@ -224,7 +194,7 @@ class DocumentOcrFixService:
         )
 
     def _validate_llm_output(self, llm_output: str) -> bool:
-        regex = r"(<unused|\n{3,})"
+        regex = r"(?m)(<.+>|\n{3,}|\*\d+\.\d{2,3}|\d+\.\d{2,3}\*|^(?=[^\r\n]*\|[ \t]*:---[ \t]*\|)(?=[^\r\n]*\|(?![ \t]*:---[ \t]*\|)[^|\r\n]*\|)[^\r\n]*$)"
         found = re.finditer(regex, llm_output, re.IGNORECASE)
         for match in found:
             print(match)

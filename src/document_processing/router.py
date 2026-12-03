@@ -20,6 +20,7 @@ router = APIRouter(
 
 document_service = DocumentProcessingService()
 
+
 @router.post("/scan", response_model=DocumentProcessingResponse)
 async def scan_documents(request: DocumentProcessingRequest):
     """
@@ -32,7 +33,7 @@ async def scan_documents(request: DocumentProcessingRequest):
         logger.info(f"Scanning directory: {request.directory}")
         results = await document_service.scan_directory(
             directory=request.directory,
-            extensions=request.extensions or ['pdf', 'jpg', 'jpeg', 'png'],
+            extensions=request.extensions or ["pdf", "jpg", "jpeg", "png"],
             force=request.force,
             limit=request.limit,
         )
@@ -40,14 +41,15 @@ async def scan_documents(request: DocumentProcessingRequest):
         return DocumentProcessingResponse(
             success=True,
             message=f"Successfully processed {len(results)} documents",
-            results=results
+            results=results,
         )
-    except Exception as e: #noqa: BLE001
+    except Exception as e:  # noqa: BLE001
         logger.error(f"Error processing documents: {e!s}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error processing documents: {e!s}"
+            detail=f"Error processing documents: {e!s}",
         )
+
 
 @router.post("/scan/{filename}", response_model=DocumentProcessingResponse)
 async def scan_document(filename: str, request: DocumentProcessingRequest):
@@ -68,14 +70,15 @@ async def scan_document(filename: str, request: DocumentProcessingRequest):
         return DocumentProcessingResponse(
             success=True,
             message=f"Successfully processed {len(results)} documents",
-            results=results
+            results=results,
         )
-    except Exception as e: #noqa: BLE001
+    except Exception as e:  # noqa: BLE001
         logger.error(f"Error processing documents: {e!s}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error processing documents: {e!s}"
+            detail=f"Error processing documents: {e!s}",
         )
+
 
 @router.post("/fix-ocr", response_model=DocumentProcessingResponse)
 async def fix_ocr(request: OcrFixRequest):
@@ -85,22 +88,21 @@ async def fix_ocr(request: OcrFixRequest):
     try:
         logger.info(f"Fixing OCR for directory: {request.directory}")
         results = await document_service.fix_ocr_directory(
-            directory=request.directory,
-            force=request.force,
-            limit=request.limit
+            directory=request.directory, force=request.force, limit=request.limit
         )
 
         return DocumentProcessingResponse(
             success=True,
             message=f"Successfully fixed OCR for {len(results)} documents",
-            results=results
+            results=results,
         )
-    except Exception as e: #noqa: BLE001
+    except Exception as e:  # noqa: BLE001
         logger.error(f"Error fixing OCR: {e!s}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error fixing OCR: {e!s}"
+            detail=f"Error fixing OCR: {e!s}",
         )
+
 
 @router.post("/generate-metadata", response_model=DocumentProcessingResponse)
 async def generate_metadata(request: MetadataRequest):
@@ -110,17 +112,19 @@ async def generate_metadata(request: MetadataRequest):
     try:
         logger.info(f"Generating metadata for directory: {request.directory}")
         results = await document_service.generate_metadata_directory(
-            directory=request.directory
+            directory=request.directory,
+            force=request.force,
+            limit=request.limit
         )
 
         return DocumentProcessingResponse(
             success=True,
             message=f"Successfully generated metadata for {len(results)} documents",
-            results=results
+            results=results,
         )
-    except Exception as e: #noqa: BLE001
+    except Exception as e:  # noqa: BLE001
         logger.error(f"Error generating metadata: {e!s}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error generating metadata: {e!s}"
+            detail=f"Error generating metadata: {e!s}",
         )

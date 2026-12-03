@@ -6,19 +6,25 @@ from pathlib import Path
 from markdown_it import MarkdownIt
 from markdown_it.token import Token
 
-from src.models import Receipt, ReceiptItem, Store
+from src.models import ReceiptItem
+from src.schemas import ReceiptCreate, StoreCreate
 
 
-def parse_store(tokens: list[Token]) -> Store:
+def parse_store(tokens: list[Token]) -> StoreCreate:
     lines: list[str] = []
-    current_section: str = ''
+    current_section: str = ""
 
     for i, token in enumerate(tokens):
         if token.type == "heading_open" and token.tag == "h3":
-            heading = tokens[i+1].content.strip()
+            heading = tokens[i + 1].content.strip()
             current_section = heading
 
-        elif current_section == "Sklep" and token.type == "inline" and token.children and len(token.children) > 1:
+        elif (
+            current_section == "Sklep"
+            and token.type == "inline"
+            and token.children
+            and len(token.children) > 1
+        ):
             for line in token.children:
                 text = line.content.strip()
                 if text:
@@ -41,7 +47,7 @@ def parse_store(tokens: list[Token]) -> Store:
             nip = nip_match.group(1)
             continue
 
-        if line == "Punkt sprzedaży":
+        if "Punkt sprzedaży" in line:
             extra = line
             continue
 
@@ -51,12 +57,13 @@ def parse_store(tokens: list[Token]) -> Store:
             else:
                 address = line
 
-    return Store(
+    return StoreCreate(
         name=name,
         address=address,
         extra=extra,
         NIP=nip,
     )
+
 
 def parse_amount(value: str) -> Decimal:
     if value.lower().find("brak") >= 0:
@@ -83,7 +90,7 @@ def find_in_tokens(token: Token, query: str) -> Token | None:
     return None
 
 
-def parse_receipt(receipt_name: str, markdown: str) -> Receipt:
+def parse_receipt(receipt_name: str, markdown: str) -> ReceiptCreate:
     parser = MarkdownIt("commonmark").enable("table")
     tokens = parser.parse(markdown)
 
@@ -102,12 +109,12 @@ def parse_receipt(receipt_name: str, markdown: str) -> Receipt:
 
     if date_token is not None:
         raw_date = date_token.content.strip().split(":", 1)[1].strip()
-        if raw_date == "[brak danych]" or raw_date == "[Brak danych]":
+        if "[brak danych]" in raw_date.lower():
             purchase_date = None
         else:
             try:
                 purchase_date = datetime.strptime(raw_date, "%d-%m-%Y %H:%M")
-            except Exception: #noqa: BLE001
+            except Exception:  # noqa: BLE001
                 purchase_date = datetime.strptime(raw_date, "%Y-%m-%d %H:%M")
 
     if total_token is not None:
@@ -151,7 +158,7 @@ def parse_receipt(receipt_name: str, markdown: str) -> Receipt:
                     )
                 )
 
-    return Receipt(
+    return ReceiptCreate(
         source_file=receipt_name,
         store=store,
         date=purchase_date,

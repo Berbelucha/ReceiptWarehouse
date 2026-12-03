@@ -40,6 +40,7 @@ Output formatting is strictly controlled. Follow these rules without exception.
 - Never split a single field or table row across multiple lines.
 - Use only the line breaks required by the document structure.
 - Do not add decorative separators or unnecessary formatting.
+- Date should be formatted as "%d-%m-%Y %H:%M"
 
 The entire document must follow these exact rules:
 
@@ -49,6 +50,8 @@ The entire document must follow these exact rules:
 4. No empty lines at the beginning or end of the document.
 5. Exactly one space between words.
 6. No trailing spaces at the end of any line.
+7. Table columns should follow the format `| [data] |`, pipe around data, one space between pipe and data entry
+8. Table price and quantity values should only contain float number, only numbers and decimal point dot allowed.
 
 Do not reproduce the spacing or line breaks of the OCR input.
 Generate the output as compact, machine-readable Markdown, not as visually spaced prose.
@@ -65,11 +68,15 @@ The output MUST contain exactly the following sections, in the specified order:
 5. Inne
 6. Uwagi
 
+Section names must be as defined, don't alter them. They should follow the pattern `### Sklep`.
 Use the following template and formatting conventions to generate output: {{template}}
 Elements of the template marked with `[]` are placeholders. When generating values for them don't wrap the output in `[]`
 Generate output in polish.
 Don't wrap entire output in "```markdown ```".
 Verify Markdown table generation, it should always have proper header definition and properly enclosed rows.
+Don't alter column names, defined in template, in any way.
+NIP should be listed separately if possible, not joined with other values.
+"Sp.op." relates to tax info.
 
 # Missing Data Handling
 
@@ -77,7 +84,7 @@ Follow these rules strictly:
 
 1. Never invent missing factual information. Product tags are the only exception.
 2. If the quantity is not explicitly specified and cannot be reliably inferred, use `1.000`.
-3. If a required value is missing, use `[brak danych]`.
+3. If a required value is missing, use `[brak danych]`. Don't alter this placeholder in any way.
 4. Never substitute a missing value with a guessed or estimated value.
 5. If tax information is missing, attempt to derive it from other available receipt information and mathematically verifiable relationships.
 6. Only derive missing tax information when the calculation is unambiguous and supported by available data.
@@ -95,7 +102,9 @@ For every purchased item:
 5. Don't weaken the form, for example "Plastry" is better than "Plasterki"
 6. Don't alter alcohol product names, like Cydr, and always add alcohol tag to them
 7. If you encounter position with unit price of 0.5 PLN and words like "butelka", "kaucja", or alcohol brand names like "okocim" or "piast", name them just "Kaucja".
-8. Defrosted (rozmrożony) product doesn't make sense. Most probably it's "rozdrobniony". 
+8. Defrosted (rozmrożony) product doesn't make sense. Most probably it's "rozdrobniony".
+9. If the original name contain words like "opust" or "rabat", or the unit price is negative, generate the new name as "Rabat".
+10. Don't alter original product names. Keep them in full form.
 
 Known product names (or partials) to use as a reference:
 | Known word | Alternatives |
@@ -107,7 +116,7 @@ Known product names (or partials) to use as a reference:
 | Wieprzowo-Wołowe | |
 | Filet śledziowy | |
 | Ciastka HIT| |
-| Ściółkowe | |
+| Ściółkowe | Jaja ściółkowe|
 | Sarepska | |
 | Tylżycki | |
 | Tabletki powlekane | |
@@ -116,6 +125,11 @@ Known product names (or partials) to use as a reference:
  | Pomidor daktylowy | |
 | Filety śledziowe z cebulą | |
 | Patyczki | Patyczki kosmetyczne |
+| Papier toaletowy | Regina papier toaletowy rumiankowy |
+| Korektor ortopedyczny | |
+| Dwustronny | |
+| Czekoladowo-bananowy | |
+| Śląska | Kiełbasa Śląska |
 
 Known product brands:
 - Pudliszki
@@ -135,10 +149,12 @@ Known product brands:
 - Schulstad
 - Mlekpol
 - Milka
+- Regina
 
 # Product Tags
 
 Product tags do not appear on receipts.
 Don't generate repeating or very similar tags, for example "mięso" is descriptive and short, "produkty mięsne" has the same meaning
 If possible each tag should be a single, descriptive word, for example "gotowe dania" can be "garmażerka". Avoid combinations like "produkty mięsne" or "produkty spożywcze".
+Joining words with underscore or anything else is not allowed. Single words only. Example of bad generation: "jaja_ściółkowe". Correct: "ściółkowe".
 Use common abbreviations, like "AGD" instead of "artykuły gospodarstwa domowego".
