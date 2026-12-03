@@ -1,8 +1,10 @@
+from fastapi import Request
 from sqlalchemy.orm import selectinload
 from sqlmodel import or_, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from src.database import DatabaseService
+from src.helpers import DateRange
 from src.models import Receipt, ReceiptItem, Store
 from src.schemas import ReceiptCreate, StoreCreate
 
@@ -13,9 +15,7 @@ class ReceiptService:
 
     async def create_store(self, store_data: StoreCreate) -> Store:
         async with self.db_service.get_session() as session:
-            store = Store(
-                **store_data.model_dump()
-            )
+            store = Store(**store_data.model_dump())
             session.add(store)
             await session.commit()
             await session.refresh(store)
@@ -26,15 +26,17 @@ class ReceiptService:
             return await session.get(Store, store_id)
 
     @staticmethod
-    async def _create_store(store_data: StoreCreate | None, session: AsyncSession) -> Store:
+    async def _create_store(
+        store_data: StoreCreate | None, session: AsyncSession
+    ) -> Store:
         store_data = store_data or StoreCreate()
-        query = select(Store).where(or_(Store.name == store_data.name, Store.NIP == store_data.NIP))
+        query = select(Store).where(
+            or_(Store.name == store_data.name, Store.NIP == store_data.NIP)
+        )
         store = (await session.exec(query)).first()
 
         if store is None:
-            store = Store(
-                **store_data.model_dump()
-            )
+            store = Store(**store_data.model_dump())
 
         session.add(store)
         await session.flush()  # Get the ID without committing
@@ -42,7 +44,7 @@ class ReceiptService:
         return store
 
     async def create_receipt(self, receipt_data: ReceiptCreate) -> Receipt:
-        async with (self.db_service.get_session() as session):
+        async with self.db_service.get_session() as session:
             store = await self._create_store(receipt_data.store, session)
 
             receipt = Receipt(
@@ -50,7 +52,7 @@ class ReceiptService:
                 store_id=store.id,
                 date=receipt_data.date,
                 currency=receipt_data.currency,
-                total=receipt_data.total
+                total=receipt_data.total,
             )
             session.add(receipt)
             await session.flush()
@@ -64,29 +66,46 @@ class ReceiptService:
 
             await session.commit()
 
-            query = select(Receipt).where(Receipt.id == receipt.id).options(
-                        selectinload(Receipt.store),
-                        selectinload(Receipt.items),
-                    )
+            query = (
+                select(Receipt)
+                .where(Receipt.id == receipt.id)
+                .options(
+                    selectinload(Receipt.store),
+                    selectinload(Receipt.items),
+                )
+            )
             receipt = await session.exec(query)
 
             return receipt.first()
 
     async def get_receipt(self, receipt_id: int) -> Receipt | None:
         async with self.db_service.get_session() as session:
-            query = select(Receipt).where(Receipt.id == receipt_id).options(
-                selectinload(Receipt.store),
-                selectinload(Receipt.items),
+            query = (
+                select(Receipt)
+                .where(Receipt.id == receipt_id)
+                .options(
+                    selectinload(Receipt.store),
+                    selectinload(Receipt.items),
+                )
             )
             receipt = await session.exec(query)
             return receipt.first()
 
-    async def get_receipts(self) -> list[Receipt]:
+    async def get_receipts(
+        self, store_name: str | None = None, date_range: DateRange | None = None
+    ) -> list[Receipt]:
         async with self.db_service.get_session() as session:
             query = select(Receipt).options(
                 selectinload(Receipt.store),
                 selectinload(Receipt.items),
             )
+            if store_name:
+                query = query.where(Receipt.store.has(Store.name.contains(store_name)))
+            if date_range:
+                query = query.where(
+                    Receipt.date >= date_range.start,
+                    Receipt.date < date_range.end,
+                )
             result = await session.exec(query)
             return result.all()
 
@@ -94,3 +113,7 @@ class ReceiptService:
         async with self.db_service.get_session() as session:
             result = await session.exec(select(Store))
             return result.all()
+
+
+async def get_receipt_service(request: Request) -> ReceiptService:
+    return ReceiptService(request.app.state.db)

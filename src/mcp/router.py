@@ -1,46 +1,41 @@
 """
 Receipts module for handling receipt-related API endpoints.
 """
-from datetime import UTC, datetime
+
+from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import AwareDatetime
 
-from src.helpers import DateRange, Period, get_receipt_service, period_bounds
-from src.receipt_service import ReceiptService
+from src.helpers import DateRange, Period, period_bounds
+from src.receipt_service import ReceiptService, get_receipt_service
 
 # Create API router for receipts
-router = APIRouter(
-    prefix="/mcp",
-    tags=["mcp"]
-)
-
-
-def _to_naive_utc(dt: datetime) -> datetime:
-    return dt.astimezone(UTC).replace(tzinfo=None)
+router = APIRouter(prefix="/mcp", tags=["mcp"])
 
 
 def get_date_range(
     period: Period = Query(Period.month),
-    date_from: AwareDatetime | None = Query(None, alias="from"),
-    date_to: AwareDatetime | None = Query(None, alias="to"),
+    date_from: datetime | None = Query(None, alias="from"),
+    date_to: datetime | None = Query(None, alias="to"),
 ) -> DateRange:
-    anchor = date_from or date_to or datetime.now(UTC)
+    midnight = lambda d: datetime.combine(d, time.min, tzinfo=UTC)
+
+    anchor = midnight(date_from or date_to or datetime.now(UTC).date())
     defaults = period_bounds(period, anchor)
+    start = midnight(date_from) if date_from else defaults.start
+    end = midnight(date_to + timedelta(days=1)) if date_to else defaults.end
 
-    start = date_from or defaults.start
-    end = date_to or defaults.end
     if start >= end:
-        raise HTTPException(422, "`from` must be earlier than `to`")
-    return DateRange(_to_naive_utc(start), _to_naive_utc(end))
+        raise HTTPException(422, "`from` must not be later than `to`")
+    return DateRange(start, end)
 
 
-@router.get("/", response_model=Decimal)
+@router.get("/", response_model=Decimal, operation_id="get_expenses_total")
 async def get_expenses_total(
-        receipt_service: ReceiptService = Depends(get_receipt_service),
-        store_name: str | None = Query(None),
-        date_range: DateRange = Depends(get_date_range),
+    receipt_service: ReceiptService = Depends(get_receipt_service),
+    store_name: str | None = Query(None),
+    date_range: DateRange = Depends(get_date_range),
 ):
     """
     Get a list of receipts with optional filtering.
@@ -52,28 +47,12 @@ async def get_expenses_total(
     - period: "month" or "year"
     """
     try:
-        # For simplicity, we'll get all receipts and apply filters in-memory
-        # In a real implementation, we'd build a proper SQL query
-        receipts = await receipt_service.get_receipts()
-        filtered_receipts = []
-
-        for receipt in receipts:
-            # Apply filters
-            if store_name is not None and receipt.store.name.lower().find(store_name.lower()) == -1:
-                continue
-            if date_range is not None and receipt.date and receipt.date < date_range.start:
-                continue
-            if date_range is not None and receipt.date and receipt.date > date_range.end:
-                continue
-
-            filtered_receipts.append(receipt)
-
-        # Convert to response format
+        receipts = await receipt_service.get_receipts(store_name, date_range)
         result = 0
-        for receipt in filtered_receipts:
-            result += receipt.total
+        for receipt in receipts:
+            result = result + (receipt.total or Decimal(0))
 
         return result
 
-    except Exception as e: #noqa: BLE001
+    except Exception as e:  # noqa: BLE001
         raise HTTPException(status_code=500, detail=f"Error retrieving receipts: {e!s}")

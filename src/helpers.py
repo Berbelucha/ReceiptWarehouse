@@ -2,14 +2,6 @@ from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
 
-from fastapi import Request
-
-from src.receipt_service import ReceiptService
-
-
-async def get_receipt_service(request: Request) -> ReceiptService:
-    return ReceiptService(request.app.state.db)
-
 
 class Period(str, Enum):
     month = "month"

@@ -9,8 +9,7 @@ from src.document_processing.schemas import (
     OcrFixRequest,
 )
 from src.document_processing.service import DocumentProcessingService
-from src.helpers import get_receipt_service
-from src.receipt_service import ReceiptService
+from src.receipt_service import ReceiptService, get_receipt_service
 
 logger = logging.getLogger(__name__)
 
@@ -117,7 +116,10 @@ async def generate_metadata(
     try:
         logger.info(f"Generating metadata for directory: {request.directory}")
         results = await document_service.generate_metadata_directory(
-            directory=request.directory, force=request.force, limit=request.limit, receipt_service=receipt_service
+            directory=request.directory,
+            force=request.force,
+            limit=request.limit,
+            receipt_service=receipt_service,
         )
 
         return DocumentProcessingResponse(

@@ -4,7 +4,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from src.helpers import get_receipt_service
+from src.receipt_service import get_receipt_service
 from src.models import Receipt
 from src.receipt_service import ReceiptService
 from src.schemas import ReceiptCreate, ReceiptPublic

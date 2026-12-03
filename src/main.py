@@ -1,6 +1,7 @@
 """
 Main application entry point for ReceiptWarehouse.
 """
+
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -9,6 +10,7 @@ from anyio import open_file
 from fastapi import FastAPI, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi_mcp import FastApiMCP
 from starlette import status
 
 from src.database import DatabaseService
@@ -21,18 +23,20 @@ from src.settings import settings
 #     level=logging.DEBUG
 # )
 
+
 @asynccontextmanager
 async def lifespan(api: FastAPI):
     api.state.db = DatabaseService()
     await api.state.db.init_db()
     yield
 
+
 # Create the FastAPI app
 app = FastAPI(
     title="Receipt Warehouse API",
     description="API for managing receipts and related data",
     version="0.1.0",
-    lifespan=lifespan
+    lifespan=lifespan,
 )
 
 # Add CORS middleware
@@ -52,9 +56,12 @@ app.include_router(mcp_router)
 
 @app.get("/", response_class=HTMLResponse, include_in_schema=False)
 async def root():
-    return HTMLResponse(Path('src/index.html').read_text())
+    return HTMLResponse(Path("src/index.html").read_text())
 
-@app.post("/upload", )
+
+@app.post(
+    "/upload",
+)
 async def upload(receipt_files: list[UploadFile]):
     results = []
     for file in receipt_files:
@@ -63,9 +70,15 @@ async def upload(receipt_files: list[UploadFile]):
         async with await open_file(path, "wb") as f:
             await f.write(content)
         results.append({"filename": file.filename, "size": len(content)})
-    return RedirectResponse('/', status_code=status.HTTP_302_FOUND)
+    return RedirectResponse("/", status_code=status.HTTP_302_FOUND)
 
+
+mcp = FastApiMCP(app, include_operations=["get_expenses_total"])
+mcp.mount_http()
 
 if __name__ == "__main__":
     import hypercorn
-    hypercorn.run(app, host="0.0.0.0", port=8000, http2=True, reload=True, bind="0.0.0.0:8000")
+
+    hypercorn.run(
+        app, host="0.0.0.0", port=8000, http2=True, reload=True, bind="0.0.0.0:8000"
+    )

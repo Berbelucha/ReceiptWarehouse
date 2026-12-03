@@ -17,6 +17,7 @@ dependencies = [
     "simplejson==4.3.0",
     "asyncpg>=0.32.0",
     "fastapi-mcp>=0.4.0",
+    "mcp==1.30.0",
     "torchvision>=0.29.2",
     "onnxruntime-gpu[cuda,cudnn]>=1.31.1",
     "scipy-stubs==1.18.1.1",
