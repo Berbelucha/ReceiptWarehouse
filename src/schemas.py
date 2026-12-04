@@ -7,6 +7,7 @@ from sqlmodel import Field, SQLModel
 
 class StoreCreate(SQLModel):
     name: str = "Unknown"
+    normalized_name: str = "unknown"
     address: str | None = None
     extra: str | None = None
     NIP: str | None = None

@@ -73,7 +73,12 @@ async def upload(receipt_files: list[UploadFile]):
     return RedirectResponse("/", status_code=status.HTTP_302_FOUND)
 
 
-mcp = FastApiMCP(app, include_operations=["get_expenses_total"])
+mcp = FastApiMCP(
+    app,
+    name="Receipt Warehouse MCP",
+    description="API for managing receipts and related data (stores and items)",
+    include_tags=["mcp"],
+)
 mcp.mount_http()
 
 if __name__ == "__main__":

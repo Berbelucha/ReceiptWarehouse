@@ -1,10 +1,13 @@
+from collections.abc import Sequence
+
 from fastapi import Request
+from sqlalchemy import func
 from sqlalchemy.orm import selectinload
-from sqlmodel import or_, select
+from sqlmodel import col, or_, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from src.database import DatabaseService
-from src.helpers import DateRange
+from src.helpers import DateRange, normalize_name
 from src.models import Receipt, ReceiptItem, Store
 from src.schemas import ReceiptCreate, StoreCreate
 
@@ -30,6 +33,7 @@ class ReceiptService:
         store_data: StoreCreate | None, session: AsyncSession
     ) -> Store:
         store_data = store_data or StoreCreate()
+        store_data.normalized_name = normalize_name(store_data.name)
         query = select(Store).where(
             or_(Store.name == store_data.name, Store.NIP == store_data.NIP)
         )
@@ -37,8 +41,8 @@ class ReceiptService:
 
         if store is None:
             store = Store(**store_data.model_dump())
+            session.add(store)
 
-        session.add(store)
         await session.flush()  # Get the ID without committing
 
         return store
@@ -100,7 +104,15 @@ class ReceiptService:
                 selectinload(Receipt.items),
             )
             if store_name:
-                query = query.where(Receipt.store.has(Store.name.contains(store_name)))
+                query = query.where(
+                    or_(
+                        Receipt.store.has(Store.name.contains(store_name)),
+                        Receipt.store.has(Store.extra.contains(store_name)),
+                        Receipt.store.has(
+                            Store.normalized_name.contains(normalize_name(store_name))
+                        ),
+                    )
+                )
             if date_range:
                 query = query.where(
                     Receipt.date >= date_range.start,
@@ -109,9 +121,40 @@ class ReceiptService:
             result = await session.exec(query)
             return result.all()
 
-    async def get_stores(self) -> list[Store]:
+    async def get_stores(self, store_name: str | None = None) -> Sequence[Store]:
         async with self.db_service.get_session() as session:
-            result = await session.exec(select(Store))
+            query = select(Store)
+            if store_name:
+                query = query.where(
+                    or_(
+                        Store.name.contains(store_name),
+                        Store.extra.contains(store_name),
+                        Store.normalized_name.contains(normalize_name(store_name)),
+                    )
+                )
+            result = await session.exec(query)
+            return result.all()
+
+    async def get_items(
+        self,
+        name: str | None = None,
+        tag: str | None = None,
+        receipt_ids: list[int] | None = None,
+    ) -> Sequence[ReceiptItem]:
+        async with self.db_service.get_session() as session:
+            query = select(ReceiptItem)
+            if name:
+                query = query.where(
+                    func.lower(ReceiptItem.name).contains(name.lower()),
+                )
+            if tag:
+                query = query.where(
+                    func.lower(ReceiptItem.tags).contains(tag.lower()),
+                )
+            if receipt_ids:
+                query = query.where(col(ReceiptItem.receipt_id).in_(receipt_ids))
+
+            result = await session.exec(query)
             return result.all()
 
 

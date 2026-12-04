@@ -9,6 +9,7 @@ from sqlmodel import Field, Relationship, SQLModel
 class Store(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True, index=True)
     name: str = Field(index=True, nullable=False, unique=True)
+    normalized_name: str = Field(nullable=False)
     address: str | None = Field(default=None)
     extra: str | None = Field(default=None)
     NIP: str | None = Field(index=True, default=None, unique=True)

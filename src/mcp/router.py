@@ -8,6 +8,7 @@ from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from src.helpers import DateRange, Period, period_bounds
+from src.models import Receipt, ReceiptItem, Store
 from src.receipt_service import ReceiptService, get_receipt_service
 
 # Create API router for receipts
@@ -31,8 +32,34 @@ def get_date_range(
     return DateRange(start, end)
 
 
-@router.get("/", response_model=Decimal, operation_id="get_expenses_total")
+@router.get("/", response_model=Decimal, operation_id="expenses_total")
 async def get_expenses_total(
+    receipt_service: ReceiptService = Depends(get_receipt_service),
+    store_name: str | None = Query(None),
+    date_range: DateRange = Depends(get_date_range),
+):
+    """
+    Get a sum of expenses with optional filtering.
+
+    Query Parameters:
+    - store_name: Filter by store name
+    - from: Filter by date (inclusive)
+    - to: Filter by date (inclusive)
+    - period: "month" or "year"
+    """
+    try:
+        data = await receipt_service.get_receipts(store_name, date_range)
+        result = 0
+        for receipt in data:
+            result = result + (receipt.total or Decimal(0))
+
+        return result
+
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(status_code=500, detail=f"Error retrieving receipts: {e!s}")
+
+@router.get("/receipts", response_model=list[Receipt], operation_id="receipts")
+async def receipts(
     receipt_service: ReceiptService = Depends(get_receipt_service),
     store_name: str | None = Query(None),
     date_range: DateRange = Depends(get_date_range),
@@ -42,17 +69,52 @@ async def get_expenses_total(
 
     Query Parameters:
     - store_name: Filter by store name
-    - date_from: Filter by date (inclusive)
-    - date_to: Filter by date (inclusive)
+    - from: Filter by date (inclusive)
+    - to: Filter by date (inclusive)
     - period: "month" or "year"
     """
     try:
-        receipts = await receipt_service.get_receipts(store_name, date_range)
-        result = 0
-        for receipt in receipts:
-            result = result + (receipt.total or Decimal(0))
-
-        return result
+        data = await receipt_service.get_receipts(store_name, date_range)
+        return data
 
     except Exception as e:  # noqa: BLE001
         raise HTTPException(status_code=500, detail=f"Error retrieving receipts: {e!s}")
+
+@router.get("/stores", response_model=list[Store], operation_id="stores")
+async def stores(
+    receipt_service: ReceiptService = Depends(get_receipt_service),
+    store_name: str | None = Query(None),
+):
+    """
+    Get a list of stores
+
+    Query Parameters:
+    - store_name: Filter by store name
+    """
+    try:
+        return await receipt_service.get_stores(store_name)
+
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(status_code=500, detail=f"Error retrieving stores: {e!s}")
+
+
+@router.get("/items", response_model=list[ReceiptItem], operation_id="items")
+async def items(
+    receipt_service: ReceiptService = Depends(get_receipt_service),
+    name: str | None = Query(None),
+    tag: str | None = Query(None),
+    receipt_ids: list[int] | None = None,
+):
+    """
+    Get a list of items
+
+    Query Parameters:
+    - name: Filter by item name
+    - tag: Filter by item tags
+    - receipt_ids: Filter by receipt
+    """
+    try:
+        return await receipt_service.get_items(name, tag, receipt_ids)
+
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(status_code=500, detail=f"Error retrieving items: {e!s}")

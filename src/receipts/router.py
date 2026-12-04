@@ -4,17 +4,13 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from src.receipt_service import get_receipt_service
 from src.models import Receipt
-from src.receipt_service import ReceiptService
+from src.receipt_service import ReceiptService, get_receipt_service
 from src.schemas import ReceiptCreate, ReceiptPublic
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(
-    prefix="/receipts",
-    tags=["receipts"]
-)
+router = APIRouter(prefix="/receipts", tags=["receipts"])
 
 
 @router.get("/", response_model=list[ReceiptPublic])
@@ -25,7 +21,7 @@ async def list_receipts(
     store_id: int | None = Query(None),
     store_name: str | None = Query(None),
     date_from: datetime | None = Query(None),
-    date_to: datetime | None = Query(None)
+    date_to: datetime | None = Query(None),
 ):
     """
     Get a list of receipts with optional filtering.
@@ -47,7 +43,10 @@ async def list_receipts(
             # Apply filters
             if store_id is not None and receipt.store_id != store_id:
                 continue
-            if store_name is not None and receipt.store.name.lower().find(store_name.lower()) == -1:
+            if (
+                store_name is not None
+                and receipt.store.name.lower().find(store_name.lower()) == -1
+            ):
                 continue
             if date_from is not None and receipt.date and receipt.date < date_from:
                 continue
@@ -57,30 +56,32 @@ async def list_receipts(
             filtered_receipts.append(receipt)
 
         # Apply pagination
-        paginated = filtered_receipts[skip:skip + limit]
+        paginated = filtered_receipts[skip : skip + limit]
 
         # Convert to response format
         result = []
         for receipt in paginated:
-            result.append({
-                "id": receipt.id,
-                "source_file": receipt.source_file,
-                "store_id": receipt.store_id,
-                "date": receipt.date,
-                "currency": receipt.currency,
-                "total": receipt.total,
-                "items": receipt.items
-            })
+            result.append(
+                {
+                    "id": receipt.id,
+                    "source_file": receipt.source_file,
+                    "store_id": receipt.store_id,
+                    "date": receipt.date,
+                    "currency": receipt.currency,
+                    "total": receipt.total,
+                    "items": receipt.items,
+                }
+            )
 
         return paginated
 
-    except Exception as e: #noqa: BLE001
+    except Exception as e:  # noqa: BLE001
         raise HTTPException(status_code=500, detail=f"Error retrieving receipts: {e!s}")
+
 
 @router.get("/{receipt_id}", response_model=Receipt)
 async def get_receipt(
-    receipt_id: int,
-    receipt_service: ReceiptService = Depends(get_receipt_service)
+    receipt_id: int, receipt_service: ReceiptService = Depends(get_receipt_service)
 ):
     """
     Get a specific receipt by ID.
@@ -101,16 +102,16 @@ async def get_receipt(
             "date": receipt.date,
             "currency": receipt.currency,
             "total": receipt.total,
-            "items": receipt.items
+            "items": receipt.items,
         }
 
-    except Exception as e: #noqa: BLE001
+    except Exception as e:  # noqa: BLE001
         raise HTTPException(status_code=500, detail=f"Error retrieving receipt: {e!s}")
+
 
 @router.get("/stores/{store_id}", response_model=list[Receipt])
 async def get_receipts_by_store(
-    store_id: int,
-    receipt_service: ReceiptService = Depends(get_receipt_service)
+    store_id: int, receipt_service: ReceiptService = Depends(get_receipt_service)
 ):
     """
     Get all receipts for a specific store.
@@ -127,25 +128,29 @@ async def get_receipts_by_store(
 
         for receipt in receipts:
             if receipt.store_id == store_id:
-                store_receipts.append({
-                    "id": receipt.id,
-                    "source_file": receipt.source_file,
-                    "date": receipt.date,
-                    "currency": receipt.currency,
-                    "total": receipt.total,
-                    "items": receipt.items
-                })
+                store_receipts.append(
+                    {
+                        "id": receipt.id,
+                        "source_file": receipt.source_file,
+                        "date": receipt.date,
+                        "currency": receipt.currency,
+                        "total": receipt.total,
+                        "items": receipt.items,
+                    }
+                )
 
         return store_receipts
 
-    except Exception as e: #noqa: BLE001
-        raise HTTPException(status_code=500, detail=f"Error retrieving store receipts: {e!s}")
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(
+            status_code=500, detail=f"Error retrieving store receipts: {e!s}"
+        )
 
 
 @router.post("/", response_model=ReceiptPublic)
 async def create_receipt(
     receipt_data: ReceiptCreate,
-    receipt_service: ReceiptService = Depends(get_receipt_service)
+    receipt_service: ReceiptService = Depends(get_receipt_service),
 ):
     """
     Create a new receipt in the database.
@@ -158,6 +163,6 @@ async def create_receipt(
     try:
         receipt = await receipt_service.create_receipt(receipt_data)
         return receipt
-    except Exception as e: #noqa: BLE001
+    except Exception as e:  # noqa: BLE001
         logger.error(traceback.format_exc())
         raise HTTPException(status_code=500, detail=f"Error creating receipt: {e!s}")
